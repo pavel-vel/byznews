@@ -27,6 +27,7 @@ const dateFormat = (value) => {
   return new Intl.DateTimeFormat("en-GB", options).format(new Date(value));
 };
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const name = "Eastern Roman Byzness";
 const repository = "https://github.com/pavel-vel/byznews";
 const artwork = "https://www.metmuseum.org/art/collection/search/466653";
 ---
@@ -39,15 +40,15 @@ const artwork = "https://www.metmuseum.org/art/collection/search/466653";
     <meta name="theme-color" content="#f8f6f1" />
     <meta name="description" content="Lectures, conferences, calls for papers, and publications in Byzantine Studies, gathered from scholarly institutions." />
     <link rel="canonical" href={new URL(`${base}/`, Astro.site)} />
-    <title>ByzNews | All things Byzantine, in one place</title>
+    <title>{name} | All things Byzantine, in one place</title>
   </head>
   <body>
     <a class="skip" href="#latest">Skip to updates</a>
     <header class="masthead">
       <div class="wrap masthead-inner">
-        <a class="brand" href={`${base}/`} aria-label="ByzNews home">
+        <a class="brand" href={`${base}/`} aria-label={`${name} home`}>
           <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span>ByzNews</span>
+          <span>{name}</span>
         </a>
         <nav aria-label="Main navigation">
           <a href="#latest">Latest updates</a>
@@ -150,7 +151,7 @@ const artwork = "https://www.metmuseum.org/art/collection/search/466653";
 
     <footer>
       <div class="wrap footer-inner">
-        <span class="footer-brand">ByzNews</span>
+        <span class="footer-brand">{name}</span>
         <a href={artwork}>Mosaic courtesy of The Met, public domain</a>
         <a href={repository}>Project on GitHub <span aria-hidden="true">↗</span></a>
       </div>

@@ -1,8 +1,8 @@
-# ByzNews
+# Eastern Roman Byzness
 
 *All things Byzantine, in one place.*
 
-ByzNews brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. The static Astro site is hosted on GitHub Pages at [pavel-vel.github.io/byznews](https://pavel-vel.github.io/byznews/).
+Eastern Roman Byzness brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. The static Astro site is hosted on GitHub Pages at [pavel-vel.github.io/byznews](https://pavel-vel.github.io/byznews/).
 
 ## Run locally
 

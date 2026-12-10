@@ -1,0 +1,28 @@
+{
+  "aieb": {
+    "name": "AIEB",
+    "fullName": "International Association of Byzantine Studies",
+    "url": "https://aiebnet.gr/",
+    "coverage": "Congress announcements from the association’s homepage. Other newsletter items can be added by hand."
+  },
+  "spbs": {
+    "name": "SPBS",
+    "fullName": "Society for the Promotion of Byzantine Studies",
+    "url": "https://www.byzantium.ac.uk/",
+    "coverage": "Society news from RSS and selected announcements from its public Bluesky feed.",
+    "facebook": "https://www.facebook.com/TheByzantineSociety"
+  },
+  "srsb": {
+    "name": "SRSB",
+    "fullName": "Romanian Society for Byzantine Studies",
+    "url": "https://srsb.ro/",
+    "coverage": "Lectures, conferences and recent volumes from the society’s public listings.",
+    "facebook": "https://www.facebook.com/srsbyzantium.ro"
+  },
+  "doaks": {
+    "name": "Dumbarton Oaks",
+    "fullName": "Dumbarton Oaks Research Library and Collection",
+    "url": "https://www.doaks.org/",
+    "coverage": "Journal issues, Byzantine Greek books and selected updates from the institution’s public Bluesky feed."
+  }
+}

@@ -1,0 +1,65 @@
+# ByzNews
+
+*All things Byzantine, in one place.*
+
+ByzNews brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. The static Astro site is hosted on GitHub Pages at [pavel-vel.github.io/byznews](https://pavel-vel.github.io/byznews/).
+
+## Run locally
+
+Use Python 3.12 and Node.js 24. From the repository root, install the collector dependencies into a virtual environment and run the offline tests.
+
+```sh
+python -m venv .venv
+# Activate .venv for your shell first.
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python -m collector --dry-run --strict
+```
+
+Run `python -m collector` to refresh `data/archive.json`. Run the site using the saved archive, with or without a fresh collection.
+
+```sh
+cd site
+npm ci
+npm run dev
+npm run build
+```
+
+Astro serves the project under `/byznews/` locally and on GitHub Pages.
+
+## Coverage
+
+| Source | Collection channels |
+| --- | --- |
+| AIEB | Congress announcements on the association’s homepage. The Mailchimp archive disallows general crawlers. |
+| SPBS | Society news RSS and announcements from its public Bluesky feed. |
+| SRSB | The society’s events, journal, and supplement listings. Its RSS feed was empty during the audit. |
+| Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and selected announcements from its public Bluesky feed. |
+
+For an announcement shared exclusively on Facebook or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
+
+```json
+{
+  "source": "srsb",
+  "title": "Title from the announcement",
+  "category": "lecture",
+  "url": "https://example.org/lecture",
+  "description": "Lecture by the announced speaker in the society’s series.",
+  "published": "2026-12-10",
+  "event": "2026-12-15"
+}
+```
+
+The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publication`, `call`, or `announcement`. The two dates are optional. Supply only the date precision the source gives. Keep descriptions factual and use the original links for full text, flyers, images, and registration details.
+
+## Collection and troubleshooting
+
+- Python fetches allowlisted HTTPS origins with the `ByzNews` user agent. It checks each origin’s `robots.txt`, honors crawl delays, and checks redirect destinations. An unavailable robots file caused by a server or connection error skips the channel for that run.
+- Each channel in `collector/adapters.py` returns the same `Entry` fields. The archive merges canonical URLs and matching dated titles, preserves existing records after source failures, and strips common tracking parameters. Metadata includes the first date a record was collected when its original date is unavailable.
+- To add a source, register its origin in `collector/transport.py`, add its metadata to `data/sources.json`, and add a route and parser in `collector/adapters.py`. Include a small offline parsing fixture or test. Check the source policies before enabling automated collection.
+- GitHub Actions runs at **04:19 and 16:19 UTC**, on pushes to `main`, and on manual runs. The job tests collection, refreshes the archive, builds Astro, and publishes to Pages. It commits the archive only when its content changes. The workflow uses GitHub’s automatically issued credentials.
+- In GitHub, look under **Actions → Collect and publish** for per-channel item counts and warnings. An empty parse for a normally populated website is reported as a channel failure. A Bluesky feed with accessible posts can legitimately yield no relevant announcements. Use `python -m collector --dry-run --strict` for a live check, and run the workflow manually to recover a delayed or skipped collection. If GitHub disables the schedule after inactivity, re-enable the workflow from the Actions tab.
+
+## Artwork
+
+The cover uses a detail from [*Mosaic with a Peacock and Flowers*](https://www.metmuseum.org/art/collection/search/466653), an Open Access public-domain image from The Metropolitan Museum of Art.

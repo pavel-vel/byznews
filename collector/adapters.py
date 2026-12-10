@@ -1,0 +1,247 @@
+import json
+import re
+from datetime import date, datetime
+from urllib.parse import quote, urlencode, urljoin, urlsplit
+
+import feedparser
+from bs4 import BeautifulSoup
+
+from .archive import Entry, plain
+from .transport import CollectionError
+
+
+AIEB = "https://aiebnet.gr/"
+SPBS = "https://www.byzantium.ac.uk/feed/"
+SRSB = "https://srsb.ro/"
+DO_PAPERS = "https://www.dopapers.org/for-readers/current-issue"
+DO_BOOKS = "https://domedieval.org/volumes/byzantine-greek/"
+MONTH = r"January|February|March|April|May|June|July|August|September|October|November|December"
+ENGLISH_DATE = re.compile(rf"({MONTH})\s+(\d{{1,2}})(?:\s*[–-]\s*\d{{1,2}})?,\s*(\d{{4}})", re.I)
+BOOK_DATE = re.compile(rf"\b({MONTH})\s+(\d{{4}})", re.I)
+RO_DATE = re.compile(r"\b(\d{1,2}\.\d{1,2}\.\d{4})\b")
+
+
+def markup(body):
+    return BeautifulSoup(body, "html.parser", from_encoding="utf-8")
+
+
+def text(node):
+    return plain(node.get_text(" ", strip=True))
+
+
+def category_for(title, tags=""):
+    value = f"{title} {tags}".casefold()
+    if re.search(r"\b(?:calls? for (?:papers|abstracts|proposals|articles)|cfp)\b", value):
+        return "call"
+    if re.search(r"\b(?:conferenc[ea]|congress|symposium|workshop|colloquium|colloque)\b", value):
+        return "conference"
+    if re.search(r"\b(?:lecture|seminar|webinar|talk)\b", value):
+        return "lecture"
+    if re.search(r"\b(?:new publication|new book|book release|new volume|book launch|new issue)\b", value):
+        return "publication"
+    return "announcement"
+
+
+def linked_heading(url, title):
+    # Text fragments give several records on a single listing page distinct, readable destinations.
+    fragment = quote(title, safe="").replace("-", "%2D")
+    return f"{url}#:~:text={fragment}"
+
+
+def display_type(category):
+    return {
+        "lecture": "Lecture",
+        "conference": "Conference or scholarly meeting",
+        "publication": "Publication update",
+        "call": "Submission call",
+        "announcement": "Society announcement",
+    }[category]
+
+
+def checked(entries, channel):
+    found = list(entries)
+    if not found:
+        raise CollectionError(f"No usable entries found in {channel}. Check the feed or page structure.")
+    return found
+
+
+def aieb_home(body):
+    for heading in markup(body).select("h3.premium-dual-header-first-header"):
+        subject = heading.select_one(".premium-dual-header-first-span")
+        detail = heading.select_one(".premium-dual-header-second-header")
+        if not subject or not detail or "International Congress of Byzantine Studies" not in text(subject):
+            continue
+        title = text(subject)
+        place_and_date = text(detail).replace("Αthens", "Athens")
+        match = re.search(rf"(\d{{1,2}})\s*(?:[–-]\s*\d{{1,2}})?\s+({MONTH})\s+(\d{{4}})", place_and_date)
+        event = None
+        if match:
+            event = datetime.strptime(" ".join(match.groups()), "%d %B %Y").date().isoformat()
+        yield Entry("aieb", title, "conference", linked_heading(AIEB, title),
+                    f"AIEB’s international congress. {place_and_date}.", event=event)
+
+
+def spbs_rss(body):
+    feed = feedparser.parse(body)
+    for item in feed.entries:
+        title = plain(BeautifulSoup(item.get("title", ""), "html.parser").get_text(" ", strip=True))
+        link = item.get("link", "")
+        published = item.get("published_parsed")
+        if not title or urlsplit(link).hostname not in {"www.byzantium.ac.uk", "byzantium.ac.uk"} or not published:
+            continue
+        tags = [tag.get("term", "") for tag in item.get("tags", [])]
+        category = category_for(title, " ".join(tags))
+        description = f"{display_type(category)} from the Society for the Promotion of Byzantine Studies."
+        specifics = [
+            tag for tag in tags if 5 <= len(tag) <= 56
+            and tag.casefold() not in title.casefold()
+            and tag not in {"SPBS", "SPBS news", "Byzantine Studies"}
+        ]
+        if specifics:
+            description += f" Topics include {', '.join(specifics[:2])}."
+        yield Entry("spbs", title, category, link, description, date(*published[:3]).isoformat())
+
+
+def srsb_events(body):
+    url = f"{SRSB}events/"
+    page = markup(body)
+    for widget in page.select(".elementor-text-editor"):
+        lines = widget.find_all("p", recursive=False)
+        if len(lines) < 2:
+            continue
+        label = text(lines[0])
+        title = re.sub(r"^(?:International|(?:First|Second|Third) Annual) Conference\s+", "", label, flags=re.I)
+        timing = ENGLISH_DATE.search(text(lines[1]))
+        if title == label or not timing:
+            continue
+        event = datetime.strptime(" ".join(timing.groups()), "%B %d %Y").date().isoformat()
+        _, _, location = text(lines[1]).partition("|")
+        programme = widget.find("a", href=True, string=re.compile("Programme", re.I))
+        link = urljoin(url, programme["href"]) if programme else linked_heading(url, title)
+        description = f"SRSB conference in {plain(location)}." if location else "Conference organized by SRSB."
+        yield Entry("srsb", title, "conference", link, description, event=event)
+
+    for heading in page.select("h2.elementor-heading-title"):
+        header = text(heading)
+        timing = RO_DATE.search(header)
+        if not timing or "|" not in header:
+            continue
+        row = heading.find_parent(class_="elementor-row")
+        subject = row.select_one(".elementor-text-editor h2, .elementor-text-editor h3") if row else None
+        if not subject or not text(subject):
+            continue
+        title = text(subject)
+        speaker = plain(header.split("|", 1)[0])
+        event = datetime.strptime(timing[1], "%d.%m.%Y").date().isoformat()
+        details = subject.find("a", href=True)
+        link = urljoin(url, details["href"]) if details else linked_heading(url, title)
+        platform = " on Zoom" if "Zoom" in header else ""
+        yield Entry("srsb", title, "lecture", link, f"Lecture by {speaker}{platform} in the SRSB series.", event=event)
+
+
+def srsb_volumes(body, series, url):
+    for heading in markup(body).select("h2.elementor-heading-title"):
+        volume = text(heading)
+        if not re.match(r"(?:(?:New|Old) series,\s*)?vol\.\s", volume, re.I):
+            continue
+        year = re.search(r"\b(\d{4})$", volume)
+        if not year:
+            continue
+        title = f"{series}, {volume}"
+        description = "Volume in the Romanian Society for Byzantine Studies’ publication series."
+        yield Entry("srsb", title, "publication", linked_heading(url, volume), description, year[1])
+
+
+def do_papers(body):
+    page = markup(body)
+    for heading in page.select("h1"):
+        label = text(heading)
+        match = re.fullmatch(r"Volume\s+\d+\s+\((\d{4})\)", label, re.I)
+        if match:
+            title = f"Dumbarton Oaks Papers, {label}"
+            yield Entry("doaks", title, "publication", linked_heading(DO_PAPERS, label),
+                        "Annual journal issue with research articles in Byzantine Studies.", match[1])
+
+
+def do_books(body):
+    for item in markup(body).select("li.acf-rpw-li"):
+        link = item.select_one("h3 a[href]")
+        meta = item.select_one(".metacard")
+        if not link or not meta or not text(link):
+            continue
+        details = text(meta)
+        published = BOOK_DATE.search(details)
+        if published:
+            month = datetime.strptime(" ".join(published.groups()), "%B %Y").strftime("%Y-%m")
+            volume = re.search(r"\bVolume\s*\|\s*(\d+)", details)
+            suffix = f" Volume {volume[1]}." if volume else ""
+            yield Entry("doaks", text(link), "publication", urljoin(DO_BOOKS, link["href"]),
+                        f"Byzantine Greek text and English translation in the Dumbarton Oaks Medieval Library.{suffix}",
+                        month)
+
+
+def bluesky_url(actor):
+    return "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?" + urlencode({
+        "actor": actor,
+        "filter": "posts_no_replies",
+        "limit": 35,
+    })
+
+
+def bluesky(body, actor, source):
+    payload = json.loads(body)
+    posts = payload.get("feed")
+    if not isinstance(posts, list) or not posts:
+        raise CollectionError(f"Missing posts from the public feed for {actor}")
+    for item in posts:
+        post = item.get("post", {})
+        record = post.get("record", {})
+        if post.get("author", {}).get("handle") != actor or item.get("reason") or record.get("reply"):
+            continue
+        content = record.get("text", "").strip()
+        if not content or not record.get("createdAt") or not post.get("uri"):
+            continue
+        external = record.get("embed", {}).get("external", {})
+        external_url = external.get("uri", "")
+        published = datetime.fromisoformat(record["createdAt"]).date().isoformat()
+        subject = plain(content.splitlines()[0])
+        post_url = f"https://bsky.app/profile/{actor}/post/{post['uri'].rsplit('/', 1)[-1]}"
+
+        if source == "spbs":
+            category = category_for(subject)
+            if category == "announcement" or len(subject) > 160:
+                continue
+            official = urlsplit(external_url).hostname in {"www.byzantium.ac.uk", "byzantium.ac.uk"}
+            yield Entry(source, subject, category, external_url if official else post_url,
+                        f"{display_type(category)} shared by SPBS on Bluesky.", published)
+        else:
+            prize = re.search(r"Nominations are open for the (.+?Byzantine Studies Book Prize)[.!]", content, re.I)
+            if prize:
+                yield Entry(source, f"Nominations for the {prize[1]}", "announcement",
+                            external_url if external_url.startswith("https://") else post_url,
+                            "Book prize co-sponsored by Dumbarton Oaks for a monograph in Byzantine Studies.", published)
+            elif "byzantine" in content.casefold() and re.search(r"\b(?:symposium|lecture|conference)\b", subject, re.I):
+                if external.get("title") and external_url.startswith("https://"):
+                    yield Entry(source, external["title"], category_for(subject), external_url,
+                                "Byzantine Studies event shared by Dumbarton Oaks on Bluesky.", published)
+
+
+def routes(today):
+    spbs_actor = "spbsuk.bsky.social"
+    doaks_actor = "dumbartonoaks.bsky.social"
+    return (
+        ("aieb", "Congress announcements", AIEB, aieb_home),
+        ("spbs", "News RSS", SPBS, spbs_rss),
+        ("spbs", "Public Bluesky", bluesky_url(spbs_actor),
+         lambda body: bluesky(body, spbs_actor, "spbs")),
+        ("srsb", "Event listings", f"{SRSB}events/",
+         lambda body: (entry for entry in srsb_events(body) if entry.event >= f"{today.year - 1}-01-01")),
+        ("srsb", "Journal volumes", f"{SRSB}ebpb/",
+         lambda body: srsb_volumes(body, "Études byzantines et post-byzantines", f"{SRSB}ebpb/")),
+        ("srsb", "Supplement volumes", f"{SRSB}sebpb/",
+         lambda body: srsb_volumes(body, "Supplementa Études byzantines et post-byzantines", f"{SRSB}sebpb/")),
+        ("doaks", "Current journal issue", DO_PAPERS, do_papers),
+        ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
+        ("doaks", "Public Bluesky", bluesky_url(doaks_actor),
+         lambda body: bluesky(body, doaks_actor, "doaks")),
+    )

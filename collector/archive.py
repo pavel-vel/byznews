@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-CATEGORIES = ("lecture", "conference", "publication", "call", "announcement")
+CATEGORIES = ("lecture", "conference", "publication", "call", "announcement", "podcast")
 TRACKERS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
 
 

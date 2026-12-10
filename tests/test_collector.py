@@ -6,7 +6,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from collector import __main__ as cli
-from collector.adapters import bluesky, spbs_rss, srsb_events
+from collector.adapters import bluesky, podcast_rss, spbs_rss, srsb_events
 from collector.archive import Entry, canonical, merge, write_json
 from collector.transport import CollectionError, Fetcher
 
@@ -20,6 +20,14 @@ ARTICLE = Entry("spbs", "Byzantine manuscripts", "lecture",
 
 
 class AdapterTests(unittest.TestCase):
+    def test_podcast_uses_publisher_episode_links_and_feed_dates(self):
+        found = list(podcast_rss((FIXTURES / "podcast.xml").read_bytes()))
+        self.assertEqual(len(found), 1)
+        episode = found[0]
+        self.assertEqual((episode.category, episode.published), ("podcast", "2026-10-10"))
+        self.assertEqual(episode.url, "https://byzantiumandfriends.podbean.com/e/a-conversation-about-manuscripts/")
+        self.assertEqual(episode.description, "Anthony Kaldellis in conversation with Example Guest. 60 min.")
+
     def test_feed_uses_dates_and_classifies_calls_before_conferences(self):
         found = list(spbs_rss((FIXTURES / "spbs.xml").read_bytes()))
         self.assertEqual(len(found), 1)

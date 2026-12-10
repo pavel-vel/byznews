@@ -1,6 +1,7 @@
 import json
 import re
 from datetime import date, datetime
+from itertools import islice
 from urllib.parse import quote, urlencode, urljoin, urlsplit
 
 import feedparser
@@ -15,6 +16,7 @@ SPBS = "https://www.byzantium.ac.uk/feed/"
 SRSB = "https://srsb.ro/"
 DO_PAPERS = "https://www.dopapers.org/for-readers/current-issue"
 DO_BOOKS = "https://domedieval.org/volumes/byzantine-greek/"
+PODCAST_RSS = "https://feed.podbean.com/byzantiumandfriends/feed.xml"
 MONTH = r"January|February|March|April|May|June|July|August|September|October|November|December"
 ENGLISH_DATE = re.compile(rf"({MONTH})\s+(\d{{1,2}})(?:\s*[–-]\s*\d{{1,2}})?,\s*(\d{{4}})", re.I)
 BOOK_DATE = re.compile(rf"\b({MONTH})\s+(\d{{4}})", re.I)
@@ -100,6 +102,26 @@ def spbs_rss(body):
         if specifics:
             description += f" Topics include {', '.join(specifics[:2])}."
         yield Entry("spbs", title, category, link, description, date(*published[:3]).isoformat())
+
+
+def podcast_rss(body):
+    feed = feedparser.parse(body)
+    if feed.feed.get("title") != "Byzantium & Friends":
+        raise CollectionError("The Podbean feed no longer identifies itself as Byzantium & Friends.")
+    for item in feed.entries:
+        title = plain(BeautifulSoup(item.get("title", ""), "html.parser").get_text(" ", strip=True))
+        link = item.get("link", "")
+        published = item.get("published_parsed")
+        if not title or not published or urlsplit(link).hostname != "byzantiumandfriends.podbean.com":
+            continue
+        summary = plain(BeautifulSoup(item.get("summary", ""), "html.parser").get_text(" ", strip=True))
+        guest = re.match(r"A conversation with ([^(.]{1,90}?)\s*(?:\(|\babout\b|\bon\b)", summary)
+        description = f"Anthony Kaldellis in conversation with {plain(guest[1])}." if guest else "Hosted by Anthony Kaldellis."
+        duration = item.get("itunes_duration", "")
+        if duration.isdecimal() and int(duration) >= 60:
+            description += f" {round(int(duration) / 60)} min."
+        yield Entry("byzantium-and-friends", title, "podcast", link, description,
+                    date(*published[:3]).isoformat())
 
 
 def srsb_events(body):
@@ -244,4 +266,6 @@ def routes(today):
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
         ("doaks", "Public Bluesky", bluesky_url(doaks_actor),
          lambda body: bluesky(body, doaks_actor, "doaks")),
+        ("byzantium-and-friends", "Podcast RSS", PODCAST_RSS,
+         lambda body: islice(podcast_rss(body), 12)),
     )

@@ -1,0 +1,144 @@
+.preview {
+  color-scheme: dark;
+  --paper: #1c1c22;
+  --ink: #f0ece8;
+  --muted: #bbb4bc;
+  --line: #383740;
+  --violet: #2a252e;
+  --gold: #e4c284;
+  --accent: #e4c284;
+  --surface: #24242c;
+}
+
+.preview :focus-visible { outline-color: var(--gold); }
+.preview .wrap { width: min(1190px, calc(100% - 64px)); }
+.preview .masthead { background: #1f1f26; }
+.preview .masthead-inner { min-height: 67px; }
+.preview .brand { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.04em; }
+.preview nav { color: #d3ccd1; font-size: .79rem; }
+.preview nav a:last-child { padding-left: 1.1rem; border-left: 1px solid var(--line); }
+
+.preview .hero {
+  min-height: 325px;
+  margin-block: 27px 43px;
+  border: 1px solid #49424a;
+  border-radius: .65rem;
+  background: #26242b;
+}
+.preview .hero-image { inset-inline-start: 49%; background: #30272c; }
+.preview .hero-image img { opacity: .73; object-position: 50% 40%; }
+.preview .hero-image::after {
+  background: linear-gradient(90deg, #26242b 0%, #26242b66 44%, #241b2408 88%);
+}
+.preview .hero-content { padding: clamp(1.8rem, 5vw, 3.75rem); }
+.preview .hero h1 {
+  font-size: clamp(2.6rem, 5.2vw, 4.65rem);
+  letter-spacing: -.044em;
+  line-height: .96;
+}
+.preview .hero-content p { max-width: 24rem; margin-block: 1.05rem 1.35rem; color: #ddd4db; }
+.preview .hero-link { border-radius: .32rem; background: var(--gold); color: #302530; border-color: var(--gold); }
+.preview .hero-link:hover { background: #f1d39b; }
+
+.preview .content { grid-template-columns: minmax(0, 1fr) minmax(310px, 360px); gap: clamp(1.5rem, 3.4vw, 3.25rem); }
+.preview .rail { display: flex; flex-direction: column; gap: 1rem; }
+.preview h2 { font-size: clamp(2.1rem, 3.8vw, 2.85rem); }
+.preview .update { padding-block: 1rem; }
+.preview .update h3 { font-weight: 490; }
+.preview .update-date time { color: #ddd7dc; }
+.preview .category-button { border-color: #494550; color: #d5ced5; }
+.preview .category-button:hover { background: #33313a; }
+.preview .category-button[aria-pressed="true"] { border-color: #67553f; background: #3a322c; color: #f1d7a4; }
+.preview .selects select { background: #25252d; border-color: #494550; }
+.preview .topic { background: #403244; color: #edcee9; }
+.preview .topic.lecture { background: #2b3c37; color: #bfe2d1; }
+.preview .topic.publication { background: #413728; color: #efd6aa; }
+.preview .topic.call { background: #452f37; color: #f1c0cc; }
+.preview .topic.announcement { background: #373544; color: #ded8f1; }
+.preview .topic.podcast { background: #2a3b43; color: #b8e3f2; }
+
+.preview .media-panel, .preview aside {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--surface);
+}
+.preview .panel-content { padding: 1.15rem 1.2rem; }
+.preview .media-panel h2, .preview aside h2 { font-size: 1.8rem; }
+.preview .panel-subtitle { color: var(--muted); font-size: .82rem; margin: .2rem 0 0; }
+.preview .latest-episode { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .75rem; }
+.preview .latest-episode p { margin: 0 0 .36rem; color: var(--muted); font-size: .75rem; }
+.preview .latest-episode p:last-child { margin: .4rem 0 0; }
+.preview .latest-episode a { font-size: .92rem; font-weight: 640; text-decoration: none; }
+.preview .latest-episode a:hover, .preview .plain-link:hover { text-decoration: underline; }
+.preview .listen-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem; margin-top: .85rem; }
+.preview .plain-link { color: var(--gold); font-size: .76rem; font-weight: 620; text-decoration: none; }
+.preview .spotify-player[open] { flex: 0 0 100%; }
+.preview .spotify-player summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .47rem;
+  padding: .38rem .63rem;
+  border: 1px solid #504856;
+  border-radius: .32rem;
+  font-size: .77rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.preview .spotify-player summary:hover { background: #33313a; }
+.preview .spotify-player summary::-webkit-details-marker { display: none; }
+.preview .play-icon { width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid var(--gold); }
+.preview .spotify-player[open] .play-icon { transform: rotate(90deg); }
+.preview .player-frame iframe {
+  display: block;
+  width: 100%;
+  min-height: 352px;
+  margin-top: .75rem;
+  border: 0;
+  border-radius: .3rem;
+}
+.preview .player-frame { margin-inline: -.4rem; }
+
+.preview .artwork-panel { overflow: hidden; }
+.preview .artwork-panel .panel-content { padding-bottom: .85rem; }
+.preview .instagram-host { overflow: hidden; }
+.preview .instagram-embed { width: 100%; }
+.preview .instagram-embed blockquote { margin: 0; }
+.preview .instagram-embed iframe {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  border: 0;
+}
+.preview .artwork-link { display: inline-block; margin: .6rem 1.2rem .9rem; }
+.preview .aside-intro { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .preview .wrap { width: min(100% - 40px, 690px); }
+  .preview .content { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .preview .rail { display: contents; }
+  .preview #listen { grid-row: 1; }
+  .preview #artwork { grid-row: 2; }
+  .preview #latest { grid-row: 3; margin-top: 1.6rem; }
+  .preview #sources { grid-row: 4; margin-top: 1.3rem; }
+  .preview .instagram-embed { max-width: 410px; }
+}
+
+@media (max-width: 520px) {
+  .preview .wrap { width: calc(100% - 28px); }
+  .preview .masthead-inner { flex-wrap: wrap; align-content: center; padding-block: .7rem; gap: .45rem 1rem; }
+  .preview nav { gap: .95rem; }
+  .preview nav a:last-child { padding-left: .65rem; }
+  .preview .hero { min-height: 280px; margin-block: 18px 22px; }
+  .preview .hero-image { inset-inline-start: 30%; }
+  .preview .hero-image img { opacity: .45; }
+  .preview .hero-content { padding: 1.4rem; }
+  .preview .panel-content { padding-inline: .9rem; }
+  .preview .player-frame { margin-inline: -.65rem; }
+}
+
+@media (max-width: 350px) {
+  .preview .artwork-panel { margin-inline: -14px; border-inline: 0; border-radius: 0; }
+}

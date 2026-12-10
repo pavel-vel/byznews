@@ -1,0 +1,93 @@
+---
+import artwork from "../../../data/artwork.json";
+
+const { podcast, episode } = Astro.props;
+const posts = artwork.filter((url) => /^https:\/\/www\.instagram\.com\/(?:p|reel)\/[A-Za-z0-9_-]+\/$/.test(url));
+const today = posts[Math.floor(Date.now() / 86_400_000) % posts.length];
+const spotify = new URL(podcast.spotify);
+const embedUrl = `https://open.spotify.com/embed${spotify.pathname}?theme=0`;
+const published = episode && new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+}).format(new Date(episode.published));
+---
+
+<section class="media-panel" id="listen" aria-labelledby="listen-title">
+  <div class="panel-content">
+    <h2 id="listen-title">Byzantium &amp; Friends</h2>
+    <p class="panel-subtitle">A podcast hosted by Anthony Kaldellis</p>
+    {episode && (
+      <div class="latest-episode">
+        <p>Latest episode <span aria-hidden="true">·</span> <time datetime={episode.published}>{published}</time></p>
+        <a href={episode.url}>{episode.title} <span aria-hidden="true">↗</span></a>
+        <p>{episode.description}</p>
+      </div>
+    )}
+    <div class="listen-actions">
+      <details class="spotify-player" data-embed={embedUrl} data-title={podcast.name}>
+        <summary><span class="play-icon" aria-hidden="true"></span>Spotify player</summary>
+        <div class="player-frame"></div>
+      </details>
+      <a href={podcast.spotify} class="plain-link">Open Spotify <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
+
+{today && (
+  <section class="media-panel artwork-panel" id="artwork" aria-labelledby="artwork-title">
+    <div class="panel-content">
+      <h2 id="artwork-title">Artwork of the day</h2>
+      <a class="plain-link" href="https://www.instagram.com/contemporarybyzantinepainting/">@contemporarybyzantinepainting</a>
+    </div>
+    <div class="instagram-host" data-posts={JSON.stringify(posts)}>
+      <div class="instagram-embed"></div>
+      <a class="plain-link artwork-link" href={today}>View on Instagram <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+)}
+
+<script>
+  const player = document.querySelector<HTMLDetailsElement>(".spotify-player");
+  if (player) {
+    player.addEventListener("toggle", () => {
+      if (!player.open || player.querySelector("iframe") || !player.dataset.embed) return;
+      const frame = document.createElement("iframe");
+      frame.src = player.dataset.embed;
+      frame.title = `Spotify player for ${player.dataset.title}`;
+      frame.allow = "encrypted-media; clipboard-write; fullscreen; picture-in-picture";
+      frame.loading = "lazy";
+      frame.height = "352";
+      player.querySelector(".player-frame")?.append(frame);
+    });
+  }
+
+  const gallery = document.querySelector<HTMLElement>(".instagram-host");
+  if (gallery?.dataset.posts) {
+    const posts = JSON.parse(gallery.dataset.posts);
+    const post = posts[Math.floor(Date.now() / 86_400_000) % posts.length];
+    const fallback = gallery.querySelector<HTMLAnchorElement>(".artwork-link");
+    const mount = gallery.querySelector(".instagram-embed");
+    if (post && fallback && mount) {
+      fallback.href = post;
+
+      const embed = () => {
+        const quote = document.createElement("blockquote");
+        quote.className = "instagram-media";
+        quote.dataset.instgrmPermalink = post;
+        quote.dataset.instgrmVersion = "14";
+        mount.append(quote);
+        const script = document.createElement("script");
+        script.src = "https://www.instagram.com/embed.js";
+        script.async = true;
+        script.addEventListener("error", () => quote.remove(), { once: true });
+        document.head.append(script);
+      };
+
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        embed();
+      }, { rootMargin: "200px" });
+      observer.observe(gallery);
+    }
+  }
+</script>

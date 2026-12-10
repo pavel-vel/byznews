@@ -11,6 +11,7 @@ HOSTS = {
     "aiebnet.gr",
     "domedieval.org",
     "dopapers.org",
+    "feed.podbean.com",
     "www.dopapers.org",
     "public.api.bsky.app",
     "srsb.ro",

@@ -24,5 +24,12 @@
     "fullName": "Dumbarton Oaks Research Library and Collection",
     "url": "https://www.doaks.org/",
     "coverage": "Journal issues, Byzantine Greek books and selected updates from the institution’s public Bluesky feed."
+  },
+  "byzantium-and-friends": {
+    "name": "Byzantium & Friends",
+    "fullName": "A podcast hosted by Anthony Kaldellis",
+    "url": "https://byzantiumandfriends.podbean.com/",
+    "coverage": "Episodes from the publisher’s RSS feed.",
+    "spotify": "https://open.spotify.com/show/25nnibWgC8gZOi325d1iC2"
   }
 }

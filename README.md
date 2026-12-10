@@ -27,6 +27,12 @@ npm run build
 
 Astro serves the project under `/byznews/` locally and on GitHub Pages.
 
+## Dark preview
+
+The [dark preview](https://pavel-vel.github.io/byznews/preview/) adds a Podcasts filter and features *Byzantium & Friends*. The collector reads its [Podbean RSS feed](https://feed.podbean.com/byzantiumandfriends/feed.xml) on the normal schedule. Episode links open the publisher’s episode pages. The official Spotify show player loads when opened in the preview.
+
+Edit `data/artwork.json` to change the Instagram selection. The preview chooses one public post each UTC day and loads Instagram’s own embed as it comes into view. Test new post links with Instagram oEmbed before adding them.
+
 ## Coverage
 
 | Source | Collection channels |
